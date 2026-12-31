@@ -21,17 +21,16 @@ jobs:
       - run: npm run demo
       - run: npm run demo:states
       - run: npm run check:package
+        env:
+          EXPORT_PREVIEW: '1'
       - run: npm run check:docs
       - run: npm run test:browser
         if: matrix.node == 24
-      - name: Check the public registry name without publishing
+      - name: Keep tested npm archive for review
         if: matrix.node == 24 && github.event_name == 'push'
-        run: |
-          node --input-type=module <<'JS'
-          try {
-            const res = await fetch('https://registry.npmjs.org/us-tax-engine', {signal:AbortSignal.timeout(10000)})
-            console.log('npm registry lookup HTTP',res.status)
-            if (res.ok) console.log('Existing version:',(await res.json())['dist-tags']?.latest)
-          } catch {console.log('Registry lookup unavailable')}
-          JS
-          echo "Pages currently enabled: ${{ github.event.repository.has_pages }}"
+        uses: actions/upload-artifact@v7
+        with:
+          name: us-tax-engine-preview
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 30

@@ -1,7 +1,7 @@
 // Run after building. Only local files are used. No registry access or publish step.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
@@ -40,3 +40,10 @@ run(dir,resolve('node_modules/typescript/bin/tsc'),'--strict','--module','NodeNe
 console.log('Verified 23 package files, isolated offline install, ESM imports and strict TypeScript')
 console.log('Tarball:',join(dir,tar.filename))
 console.log('Integrity:',tar.integrity)
+
+// Preserve the very archive installed by the consumer test, never a second pack.
+if (process.env.EXPORT_PREVIEW === '1') {
+  mkdirSync('artifacts',{recursive:true})
+  copyFileSync(join(dir,tar.filename),join('artifacts',tar.filename))
+  writeFileSync('artifacts/integrity.txt',tar.integrity + '  ' + tar.filename + '\n')
+}
