@@ -16,7 +16,7 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
       - run: npm ci --ignore-scripts
-      - run: npm test
+      - run: npm run coverage
       - run: npm run demo
       - run: npm run demo:states
       - run: npm run check:package
