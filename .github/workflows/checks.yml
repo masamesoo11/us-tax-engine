@@ -18,4 +18,5 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm test
       - run: npm run demo
-      - run: npm pack --dry-run
+      - run: npm run demo:states
+      - run: npm run check:package

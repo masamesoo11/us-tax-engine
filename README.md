@@ -1,12 +1,12 @@
 # us-tax-engine
 
-Calculate a US federal tax estimate and see exactly how much income lands in each bracket. Includes regular employee paychecks, self-employment tax, qualified gains, and a first state module for Illinois.
+Calculate a US federal tax estimate and see exactly how much income lands in each bracket. Includes regular employee paychecks, self-employment tax, qualified gains, and individual income tax schedules for eight states in 2026.
 
-**GitHub preview 0.2.0** · TypeScript · ES modules · No runtime dependencies · MIT
+**GitHub preview 0.3.0** · TypeScript · ES modules · No runtime dependencies · MIT
 
 ## Try it without installing anything
 
-[Open the Federal Tax Explorer file](examples/federal-explorer.html) and choose **Download raw file** on GitHub. Open the saved HTML in a modern browser. Change the income, filing status or eligible gains to see how the same inputs compare across tax years. All calculations run on your device. The exported JSON contains your inputs and estimates, so use fictional numbers when sharing.
+[Open the Federal Tax Explorer file](https://github.com/masamesoo11/us-tax-engine/blob/main/examples/federal-explorer.html) and choose **Download raw file** on GitHub. Open the saved HTML in a modern browser. Change the income, filing status or eligible gains to see how the same inputs compare across tax years. All calculations run on your device. The exported JSON contains your inputs and estimates, so use fictional numbers when sharing.
 
 ## Compare two tax years
 
@@ -21,6 +21,34 @@ console.log(result.taxChangeCents)        // -28050
 
 Changes are **2027 minus 2026**, in cents. This holds income constant and uses each year's basic deduction. Optional `preferentialCents` covers eligible qualified dividends and net long-term gains. To compare different incomes or custom deductions, call `federalTax` twice instead.
 
+## Estimate tax on a state tax base
+
+```ts
+import { stateTax, supportedStates } from 'us-tax-engine'
+
+console.log(supportedStates) // IL, IN, KY, MA, MS, NC, PA, VA
+const result = stateTax({
+  state: 'VA', year: 2026, stateTaxableCents: 5_000_000
+})
+console.log(result.taxCents) // 261750 ($2,617.50)
+console.table(result.bands)
+```
+
+Supply the amount left **after** all applicable state adjustments, deductions and exemptions. For Virginia, the first $17,000 of a $50,000 taxable base incurs $720. The remaining $33,000 incurs $1,897.50. Each bracket reports its lower bound, occupied income, tax in cents and rate in basis points (575 means 5.75%).
+
+| Code | 2026 individual schedule | Input |
+| --- | --- | --- |
+| IL | 4.95% | Illinois net income |
+| IN | 2.95% | Indiana taxable base after exemptions, excluding county tax |
+| KY | 3.5% | Kentucky net income subject to the rate |
+| MA | 5%, plus 4% above $1,107,750 | Only returns with income entirely in the regular 5% category |
+| MS | 0% to $10,000, then 4% | Mississippi taxable income before the zero band |
+| NC | 3.99% | North Carolina taxable income |
+| PA | 3.07% | Total taxable income after Pennsylvania income-class rules |
+| VA | 2%, 3%, 5%, 5.75% | Virginia taxable income |
+
+These estimates precede credits, local taxes and final return rounding. A gross salary or a federal tax base cannot be used as a universal state input. This module does not calculate residency adjustments, multiple income classes, special rates, filing eligibility or taxes owed after withholding. Unsupported codes and years throw an error. See [state authorities](https://github.com/masamesoo11/us-tax-engine/blob/main/SOURCES.md#state-schedules-for-2026).
+
 ## Run the package
 
 Use Node.js 22 or 24. From the project directory, run
@@ -29,9 +57,11 @@ Use Node.js 22 or 24. From the project directory, run
 npm ci --ignore-scripts
 npm test
 npm run demo
+npm run demo:states
+npm run check:package
 ```
 
-To use the local package in another app, run `npm pack` here, then install the resulting archive in that app with `npm install /path/to/us-tax-engine-0.2.0.tgz`. No registry release is assumed.
+To use the local package in another app, run `npm pack` here, then install the resulting archive in that app with `npm install /path/to/us-tax-engine-0.3.0.tgz`. No registry release is assumed.
 
 ```ts
 import { federalTax, paycheck } from 'us-tax-engine'
@@ -62,7 +92,7 @@ The first semimonthly check above starts at $3,125 and ends at $2,566.36 after f
 
 ## Choose the right function
 
-All money values are **nonnegative integer cents**. For single-year functions pass a numeric `year` of 2026 or 2027. Filing statuses are `single`, `joint`, `separate`, `head` and `surviving` (qualifying surviving spouse). See [working examples](examples/demo.mjs) and [primary sources](SOURCES.md).
+All money values are **nonnegative integer cents**. For single-year functions pass a numeric `year` of 2026 or 2027. Filing statuses are `single`, `joint`, `separate`, `head` and `surviving` (qualifying surviving spouse). See [working examples](https://github.com/masamesoo11/us-tax-engine/blob/main/examples/demo.mjs) and [primary sources](SOURCES.md).
 
 | Function | Required fields | Result |
 | --- | --- | --- |
@@ -71,6 +101,7 @@ All money values are **nonnegative integer cents**. For single-year functions pa
 | `paycheck` | year, status, periods, wagesCents, previousWagesCents | Employee withholding for one check and remaining pay after federal taxes. |
 | `selfEmploymentTax` | year, netProfitCents, socialSecurityWagesCents | Regular SE tax for one person, taxable earnings, and the deductible half. |
 | `additionalMedicareTax` | year, status, medicareWagesCents, seTaxableCents | Annual additional liability on wages and SE earnings. |
+| `stateTax` | year (2026 only), state, stateTaxableCents | Tax before credits and breakdown by bracket. |
 | `illinoisTax` | year (2026 only), netIncomeCents | Illinois individual base tax before credits. Supply Illinois net income after adjustments and exemptions. |
 
 ### Ordinary income and gains
@@ -110,4 +141,4 @@ This is an estimation library. It uses continuous rate schedules, so results can
 
 Run `npm run build:explorer` after editing the federal engine, the example script or its template. Commit the updated HTML with those changes. To report a discrepancy, [open an issue](https://github.com/masamesoo11/us-tax-engine/issues/new) with a fictional scenario, a reference and the expected result.
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) and the [change log](CHANGELOG.md). Source code is distributed under the [MIT license](LICENSE).
+See [CONTRIBUTING.md](https://github.com/masamesoo11/us-tax-engine/blob/main/CONTRIBUTING.md) and the [change log](CHANGELOG.md). Source code is distributed under the [MIT license](LICENSE).

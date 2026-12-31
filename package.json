@@ -1,7 +1,7 @@
 {
   "name": "us-tax-engine",
-  "version": "0.2.0",
-  "description": "Explainable US federal income, payroll and self-employment tax estimates for 2026 and 2027.",
+  "version": "0.3.0",
+  "description": "US federal income and payroll tax estimates for 2026–2027 and 2026 individual income tax schedules for eight states.",
   "license": "MIT",
   "type": "module",
   "sideEffects": false,
@@ -21,15 +21,34 @@
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "test": "npm run build && node --test --test-reporter=spec test/engine.test.mjs test/comparison.test.mjs",
+    "test": "npm run build && node --test --test-reporter=spec test/engine.test.mjs test/comparison.test.mjs test/state.test.mjs",
     "demo": "node examples/demo.mjs",
     "prepack": "npm run build",
-    "build:explorer": "node scripts/build-explorer.mjs"
+    "build:explorer": "node scripts/build-explorer.mjs",
+    "check:package": "npm run build && node scripts/check-package.mjs",
+    "prepublishOnly": "npm test && npm run check:package",
+    "demo:states": "node examples/states.mjs"
   },
   "devDependencies": {
     "typescript": "5.9.3"
   },
   "engines": {
     "node": ">=22"
-  }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/masamesoo11/us-tax-engine.git"
+  },
+  "homepage": "https://github.com/masamesoo11/us-tax-engine#readme",
+  "bugs": {
+    "url": "https://github.com/masamesoo11/us-tax-engine/issues"
+  },
+  "keywords": [
+    "tax-calculator",
+    "income-tax",
+    "payroll",
+    "fica",
+    "state-tax",
+    "typescript"
+  ]
 }
