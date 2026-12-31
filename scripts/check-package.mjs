@@ -1,7 +1,7 @@
 // Run after building. Only local files are used. No registry access or publish step.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
@@ -22,8 +22,10 @@ assert.deepEqual(tar.files.map(f=>f.path).sort(),expected.sort())
 writeFileSync(join(dir,'package.json'),JSON.stringify({name:'tax-consumer',private:true,type:'module'}))
 run(dir,npm,'install','--offline','--ignore-scripts','--no-fund','--no-audit','./'+tar.filename)
 const sample = `import { stateTax, compareFederal, supportedStates } from 'us-tax-engine'
+const ohio = stateTax({year:2026, state:'OH', stateTaxableCents:6805000})
+if (ohio.taxCents !== 148700 || ohio.adjustmentCents !== 33200) throw Error('OH adjustment')
 const virginia = stateTax({year:2026, state:'VA', stateTaxableCents:5000000})
-if (virginia.taxCents !== 261750 || supportedStates.length !== 8) throw Error('State API mismatch')
+if (virginia.taxCents !== 261750 || supportedStates.length !== 51) throw Error('State API mismatch')
 if (compareFederal({status:'single', ordinaryCents:7500000}).taxChangeCents !== -28050) throw Error('Federal API mismatch')
 `
 writeFileSync(join(dir,'consumer.mjs'),sample)
@@ -38,3 +40,10 @@ run(dir,resolve('node_modules/typescript/bin/tsc'),'--strict','--module','NodeNe
 console.log('Verified 23 package files, isolated offline install, ESM imports and strict TypeScript')
 console.log('Tarball:',join(dir,tar.filename))
 console.log('Integrity:',tar.integrity)
+
+// Preserve the very archive installed by the consumer test, never a second pack.
+if (process.env.EXPORT_PREVIEW === '1') {
+  mkdirSync('artifacts',{recursive:true})
+  copyFileSync(join(dir,tar.filename),join('artifacts',tar.filename))
+  writeFileSync('artifacts/integrity.txt',tar.integrity + '  ' + tar.filename + '\n')
+}

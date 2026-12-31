@@ -1,7 +1,7 @@
 {
   "name": "us-tax-engine",
-  "version": "0.3.0",
-  "description": "US federal income and payroll tax estimates for 2026–2027 and 2026 individual income tax schedules for eight states.",
+  "version": "0.4.0",
+  "description": "US federal and payroll estimates (2026–27) and 2026 single-filer ordinary income schedules for 50 states and DC.",
   "license": "MIT",
   "type": "module",
   "sideEffects": false,
@@ -21,13 +21,17 @@
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "test": "npm run build && node --test --test-reporter=spec test/engine.test.mjs test/comparison.test.mjs test/state.test.mjs",
+    "test": "npm run build && node --test --test-reporter=spec test/engine.test.mjs test/comparison.test.mjs test/state.test.mjs test/national.test.mjs",
     "demo": "node examples/demo.mjs",
     "prepack": "npm run build",
     "build:explorer": "node scripts/build-explorer.mjs",
     "check:package": "npm run build && node scripts/check-package.mjs",
     "prepublishOnly": "npm test && npm run check:package",
-    "demo:states": "node examples/states.mjs"
+    "demo:states": "node examples/states.mjs",
+    "coverage": "npm run build && node --experimental-test-coverage --test-coverage-include=\"dist/*.js\" --test-coverage-lines=95 --test --test-reporter=spec test/engine.test.mjs test/comparison.test.mjs test/state.test.mjs test/national.test.mjs",
+    "docs": "node scripts/build-state-guide.mjs",
+    "check:docs": "node scripts/build-state-guide.mjs --check",
+    "test:browser": "node scripts/test-state-guide.mjs"
   },
   "devDependencies": {
     "typescript": "5.9.3"
