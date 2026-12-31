@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>State tax lab · US Tax Engine</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1100px;padding:0 4% 48px;color:#152f3a;background:#f7f8f4;font:16px/1.5 system-ui,sans-serif}
+nav,header,.split,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}nav{padding:23px 0;border-bottom:1px solid #ccd8d5}nav strong{letter-spacing:-.04em;font-size:19px}a{color:#006453;text-underline-offset:4px}nav a{margin-left:14px}
+header{margin:34px 0 25px}h1,h2,p{margin:0}h1{font-size:clamp(30px,5vw,50px);line-height:1.1;letter-spacing:-.05em}h2{font-size:19px}p{color:#435e64;margin-top:9px}header p{max-width:670px}
+main{display:grid;grid-template-columns:minmax(245px,4fr) minmax(0,6fr);gap:20px;align-items:start}
+section,article,aside{background:white;border:1px solid #d8e1dd;border-radius:18px;padding:clamp(16px,3vw,27px)}
+small,.key{font-size:12px;letter-spacing:.1em;text-transform:uppercase;font-weight:700}.key{color:#006453}
+label{display:block;font-weight:650;margin:16px 0 6px}select,input,button{font:inherit;padding:11px;border-radius:8px;border:1px solid #96aca9;color:inherit;background:white;width:100%;min-width:0}
+:focus-visible{outline:3px solid #15927e;outline-offset:3px}button{cursor:pointer;width:auto;font-weight:650;font-size:14px;padding:8px 12px}
+aside p,section p,footer{font-size:14px}aside a{display:inline-block;margin:14px 15px 0 0}
+.hero{background:#103b40;color:#fff;padding:24px;border-radius:14px}.hero p{color:#cce7df}.hero strong{font-size:clamp(24px,4vw,42px);letter-spacing:-.04em;display:block;overflow-wrap:anywhere}
+#bar{display:flex;height:11px;overflow:hidden;border-radius:5px;background:#edf3ef;margin:20px 0 10px}#bar span:nth-child(odd){background:#087563}#bar span:nth-child(even){background:#e6a354}
+table{width:100%;text-align:right;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}td,th{padding:9px 1px;border-bottom:1px solid #d8e1dd;overflow-wrap:anywhere}th{font-size:12px;color:#435e64}th:first-child,td:first-child{text-align:left}
+article{margin:20px 0}pre{background:#132c39;color:#ecfaf5;padding:18px;border-radius:10px;overflow:auto;max-width:100%;font-size:14px}#error{color:#902704}footer{margin:26px 0}#sample{overflow-wrap:anywhere;white-space:pre-wrap}
+@media(max-width:740px){main{grid-template-columns:1fr}nav a{margin:0 10px 0 0}table{font-size:12px;table-layout:fixed}.hero{padding:16px}section,aside,article{min-width:0}}
+</style>
+<nav><strong>US Tax Engine</strong><div><a href="#code">TypeScript</a><a href="https://github.com/masamesoo11/us-tax-engine">GitHub ↗</a></div></nav>
+<header><div><h1>State tax lab</h1><p>Explore how a state taxes each slice of ordinary income. For single, full-year residents in 2026. Estimates exclude credits, local taxes and special income.</p></div><button id="reset">Ohio example</button></header>
+<main>
+<aside>
+<div class="key">01 &nbsp; Inputs in dollars</div>
+<label for="state">State or district</label><select id="state"></select>
+<label for="income">State taxable income</label><input id="income" inputmode="decimal" value="68050" aria-describedby="help">
+<p id="help">Use the state base after deductions and exemptions. Gross pay is a different amount.</p>
+<div hidden id="extra"><label id="extraLabel" for="other"></label><input id="other" inputmode="decimal" autocomplete="off"></div>
+<p id="note"></p><div id="sources"></div>
+</aside>
+<section aria-live="polite">
+<div id="error" role="alert" hidden></div>
+<div id="result">
+<div class="hero"><small id="title">Estimated tax</small><strong id="tax"></strong><p id="effective"></p></div>
+<div id="bar" aria-hidden="true"></div>
+<table><thead><tr><th>Above</th><th>Rate</th><th>In band</th><th>Tax</th></tr></thead><tbody id="bands"></tbody></table>
+<p id="adjust"></p><p>Bar widths show each band’s share of the tax base. Rates apply only to the amount in each band.</p>
+</div>
+</section>
+</main>
+<article id="code"><div class="split"><h2>Reproduce this estimate</h2><span class="key">02 &nbsp; API in cents</span></div>
+<p>Use the locally installed package. The example updates as you change the inputs.</p>
+<pre id="sample"></pre><p>Use <code>taxCents</code> for the total. It includes <code>adjustmentCents</code> for relief, base amounts or recapture. Band totals alone can differ.</p></article>
+<article><h2>Before using a result</h2><p>Continuous rates may differ from required table lookups and official rounding. Verify your tax base and consult the linked state instructions. This guide runs locally and does not transmit or save input. Use fictional amounts for examples.</p>
+<p><a href="https://github.com/masamesoo11/us-tax-engine/blob/main/README.md">Installation &amp; federal examples</a> · <a href="https://github.com/masamesoo11/us-tax-engine/blob/main/SOURCES.md">All rate sources</a></p></article>
+<footer>US Tax Engine · MIT · Tax year 2026<a href="https://github.com/masamesoo11/us-tax-engine/issues/new/choose">Report a discrepancy ↗</a></footer>
+<script>
+'use strict'
+// BEGIN ENGINE
+// Public amounts are JSON-safe integer cents. Scale percentages using bigint.
+function cents(value, field) {
+  if (!Number.isSafeInteger(value) || value < 0)
+    throw new RangeError(field + ' must be nonnegative safe integer cents')
+  return BigInt(value)
+}
+function out(value) {
+  const n = Number(value)
+  if (!Number.isSafeInteger(n)) throw new RangeError('Result exceeds safe integer cents')
+  return n
+}
+const usd = (dollars) => BigInt(dollars) * 100n
+const min = (a, b) => a < b ? a : b
+const positive = (x) => x > 0n ? x : 0n
+const round = (n, d) => (n + d / 2n) / d
+const bps = (value, rate) => round(value * rate, 10000n)
+
+// 2026 ordinary income, single filer. Lower bounds in USD and marginal rates
+// in basis points. New Jersey needs a half basis point. See SOURCES.md.
+
+const schedules = {
+  AK: [[0,0]],
+  AL: [[0,200], [500,400], [3000,500]],
+  AR: [[0,0], [5600,200], [11200,300], [16000,340], [26400,370]],
+  AZ: [[0,250]],
+  CA: [[0,100], [11456,200], [27157,400], [42861,600], [59498,800], [75197,930], [384109,1030], [460927,1130], [768213,1230], [1000000,1330]],
+  CO: [[0,440]],
+  CT: [[0,200], [10000,450], [50000,550], [100000,600], [200000,650], [250000,690], [500000,699]],
+  DC: [[0,400], [10000,600], [40000,650], [60000,850], [250000,925], [500000,975], [1000000,1075]],
+  DE: [[0,0], [2000,220], [5000,390], [10000,480], [20000,520], [25000,555], [60000,660]],
+  FL: [[0,0]],
+  GA: [[0,499]],
+  HI: [[0,140], [9600,320], [14400,550], [19200,640], [24000,680], [36000,720], [48000,760], [125000,790], [175000,825], [225000,900], [275000,1000], [325000,1100]],
+  IA: [[0,380]],
+  ID: [[0,530]],
+  IL: [[0,495]],
+  IN: [[0,295]],
+  KS: [[0,520], [23000,558]],
+  KY: [[0,350]],
+  LA: [[0,300]],
+  MA: [[0,500], [1107750,900]],
+  MD: [[0,200], [1000,300], [2000,400], [3000,475], [100000,500], [125000,525], [150000,550], [250000,575], [500000,625], [1000000,650]],
+  ME: [[0,580], [27400,675], [64850,715]],
+  MI: [[0,425]],
+  MN: [[0,535], [33310,680], [109430,785], [203150,985]],
+  MO: [[0,0], [1348,200], [2696,250], [4044,300], [5392,350], [6740,400], [8088,450], [9436,470]],
+  MS: [[0,0], [10000,400]],
+  MT: [[0,470], [47500,565]],
+  NC: [[0,399]],
+  ND: [[0,0], [49575,195], [250400,250]],
+  NE: [[0,246], [4130,351], [24760,455]],
+  NH: [[0,0]],
+  NJ: [[0,140], [20000,175], [35000,350], [40000,552.5], [75000,637], [500000,897], [1000000,1075]],
+  NM: [[0,150], [5500,320], [16500,430], [33500,470], [66500,490], [210000,590]],
+  NV: [[0,0]],
+  NY: [[0,390], [8500,440], [11700,515], [13900,540], [80650,590], [215400,685], [1077550,965], [5000000,1030], [25000000,1090]],
+  OH: [[0,0], [26050,275]],
+  OK: [[0,0], [3750,250], [4900,350], [7200,450]],
+  OR: [[0,475], [4550,675], [11400,875], [125000,990]],
+  PA: [[0,307]],
+  RI: [[0,375], [82050,475], [186450,599]],
+  SC: [[0,199], [30000,521]],
+  SD: [[0,0]],
+  TN: [[0,0]],
+  TX: [[0,0]],
+  UT: [[0,445]],
+  VA: [[0,200], [3000,300], [5000,500], [17000,575]],
+  VT: [[0,335], [50750,660], [122850,760], [256300,875]],
+  WA: [[0,0]],
+  WI: [[0,350], [15110,440], [51950,530], [332720,765]],
+  WV: [[0,211], [10000,281], [25000,316], [40000,422], [60000,458]],
+  WY: [[0,0]]
+}
+
+const supportedStates = Object.freeze(Object.keys(schedules))
+
+// CT-1040 TCS, tables C and D. A partial $5,000 step counts as a whole step.
+function connecticut(agi) {
+  const step = (start, count, amount) =>
+    min((positive(agi - usd(start)) + 499999n) / 500000n, BigInt(count)) * usd(amount)
+  return step(56500, 10, 25) + step(105000, 10, 25)
+    + step(200000, 30, 90) + step(500000, 9, 50)
+}
+
+// NY IT-2105-I worksheets 7–11. Keep the printed benefits, even when
+// rounded schedule bases differ slightly from continuous marginal sums.
+function newYork(agi, income, base) {
+  if (agi <= usd(107650)) return 0n
+  if (agi > usd(25000000)) return round(income * 109n, 1000n) - base
+  const phase = (start, benefit) => {
+    const progress = min(10000n, round(positive(agi - usd(start)), 500n))
+    return round(progress * benefit, 10000n)
+  }
+  if (income <= usd(215400)) return phase(107650, positive(round(income * 59n, 1000n) - base))
+  if (income <= usd(1077550)) return usd(567) + phase(215400, usd(2047))
+  if (income <= usd(5000000)) return usd(2614) + phase(1077550, usd(30172))
+  return usd(32786) + phase(5000000, usd(32500))
+}
+
+/** Continuous marginal estimate before credits, local taxes and return rounding.
+ * Sum band taxes and the signed adjustment to reconcile to the estimate.
+ */
+function stateTax(input) {
+  const {year, state, stateTaxableCents, stateAgiCents, idahoZeroBandCents} = input
+  if (year !== 2026) throw new RangeError('State schedules support 2026 only')
+  if (input.status !== undefined && input.status !== 'single') throw new RangeError('Single filers only')
+  if (typeof state !== 'string' || !Object.hasOwn(schedules, state))
+    throw new RangeError('Unsupported state. Expected ' + supportedStates.join(', '))
+  const income = cents(stateTaxableCents, 'stateTaxableCents')
+  let schedule = schedules[state]
+  let adjustment = 0n
+  let agi = 0n
+  if (state === 'NY' || state === 'CT') {
+    if (stateAgiCents === undefined) throw new RangeError('Supply stateAgiCents for ' + state)
+    agi = cents(stateAgiCents, 'stateAgiCents')
+    if (agi < income) throw new RangeError('State AGI below the tax base is unsupported')
+  } else if (stateAgiCents !== undefined) throw new RangeError('stateAgiCents is only used for CT and NY')
+
+  if (state === 'ID') {
+    if (idahoZeroBandCents === undefined || cents(idahoZeroBandCents, 'idahoZeroBandCents') === 0n
+      || idahoZeroBandCents % 100 !== 0) throw new RangeError('Supply the Idaho indexed threshold in whole-dollar cents')
+    schedule = [[0, 0], [idahoZeroBandCents / 100, schedules.ID[0][1]]]
+  } else if (idahoZeroBandCents !== undefined) throw new RangeError('Idaho threshold is only used for ID')
+
+  if (state === 'AR' && income > usd(94700)) {
+    schedule = [[0, 200], [4700, 370]]
+    // Act 1, section 1(C). First $100 interval gets $290, last gets $10.
+    if (income <= usd(97600)) adjustment = -((usd(97600) - income) / usd(100) + 1n) * usd(10)
+  }
+  if (state === 'OH' && income > usd(26050)) adjustment = usd(332)
+  const bands = []
+  let raw = 0n
+  let total = 0n
+  for (const [i, [start, rateBps]] of schedule.entries()) {
+    const lower = usd(start)
+    if (income <= lower) break
+    const next = schedule[i + 1]
+    const slice = (next ? min(income, usd(next[0])) : income) - lower
+    raw += slice * BigInt(rateBps * 10)
+    const cumulative = round(raw, 100000n)
+    bands.push({lowerCents: out(lower), rateBps, taxableCents: out(slice), taxCents: out(cumulative - total)})
+    total = cumulative
+  }
+  if (state === 'CT') adjustment = connecticut(agi)
+  if (state === 'NY') adjustment = newYork(agi, income, total)
+  return {year, state, stateTaxableCents, taxCents: out(total + adjustment),
+    adjustmentCents: out(adjustment), bands}
+}
+// END ENGINE
+const jurisdictions = {
+  "AK": [
+    "Alaska",
+    "No general state tax on wage income. Other taxes, including any separate capital gains tax, are outside this estimate.",
+    "https://www.ilga.gov/commission/lru/TaxHandbook2026.pdf"
+  ],
+  "AL": [
+    "Alabama",
+    "Use 2026 resident taxable income after state adjustments and exemptions.",
+    "https://www.revenue.alabama.gov/faqs/what-is-alabamas-individual-income-tax-rate/"
+  ],
+  "AR": [
+    "Arkansas",
+    "Act 1 §1, net income. Two schedules and 29 relief rows. Dollar intervals extend continuously to the next boundary.",
+    "https://arkleg.state.ar.us/Home/FTPDocument?path=%2FActs%2F2026S1%2FPublic%2FACT1.pdf"
+  ],
+  "AZ": [
+    "Arizona",
+    "Use 2026 resident taxable income after state adjustments and exemptions.",
+    "https://azdor.gov/individuals/withholding-tax-individual"
+  ],
+  "CA": [
+    "California",
+    "FTB Schedule X plus the 1% Behavioral Health Services Tax over $1 million. No exemption credit.",
+    "https://www.ftb.ca.gov/forms/2026/2026-540-tax-rate-schedules.pdf",
+    "https://www.ftb.ca.gov/forms/2026/2026-540-es-instructions.pdf"
+  ],
+  "CO": [
+    "Colorado",
+    "DR 0104EP estimated rate, excluding AMT and recapture.",
+    "https://tax.colorado.gov/sites/tax/files/documents/DR0104EP_2026.pdf"
+  ],
+  "CT": [
+    "Connecticut",
+    "CT-1040 TCS tables B–D. Enter Connecticut AGI and the taxable base after exemptions. Before personal credits.",
+    "https://portal.ct.gov/-/media/drs/forms/2026/income/ct-1040-tcs_1226.pdf"
+  ],
+  "DC": [
+    "District of Columbia",
+    "District resident taxable income. Excludes credits and other district taxes.",
+    "https://otr.cfo.dc.gov/am/page/dc-individual-and-fiduciary-income-tax-rates"
+  ],
+  "DE": [
+    "Delaware",
+    "Title 30 §1102, current resident schedule.",
+    "https://delcode.delaware.gov/title30/c011/sc01/"
+  ],
+  "FL": [
+    "Florida",
+    "No general state tax on wage income. Other taxes, including any separate capital gains tax, are outside this estimate.",
+    "https://www.ilga.gov/commission/lru/TaxHandbook2026.pdf"
+  ],
+  "GA": [
+    "Georgia",
+    "Georgia 2026 taxable income after applicable deductions.",
+    "https://dor.georgia.gov/taxes/important-tax-updates"
+  ],
+  "HI": [
+    "Hawaii",
+    "Schedule I, ordinary income only. Continuous estimates differ from required table lookups.",
+    "https://tax.hawaii.gov/forms/d_25table-on/d_25table-on_p13/0/"
+  ],
+  "IA": [
+    "Iowa",
+    "Use 2026 resident taxable income after state adjustments and exemptions.",
+    "https://revenue.iowa.gov/press-release/2025-10-21/idr-announces-2026-individual-income-tax-and-interest-rates"
+  ],
+  "ID": [
+    "Idaho",
+    "§63-3024. Enter the 2026 indexed single threshold separately. No verified annual threshold is bundled. Do not use the withholding table.",
+    "https://legislature.idaho.gov/statutesrules/idstat/Title63/T63CH30/SECT63-3024/",
+    "https://tax.idaho.gov/taxes/income-tax/individual-income/individual-income-tax-rate-schedule/"
+  ],
+  "IL": [
+    "Illinois",
+    "Net income after adjustments and exemptions.",
+    "https://tax.illinois.gov/research/taxrates/income"
+  ],
+  "IN": [
+    "Indiana",
+    "Indiana taxable amount after exemptions. County tax excluded.",
+    "https://www.in.gov/dor/about/news-publications/our-team/tax-types"
+  ],
+  "KS": [
+    "Kansas",
+    "K.S.A. 79-32,110. Single rate schedule before credits.",
+    "https://www.kslegislature.gov/b2025_26/laws/079_000_0000_chapter/079_032_0000_article/079_032_0110_section/079_032_0110_k/"
+  ],
+  "KY": [
+    "Kentucky",
+    "Net income subject to the individual rate.",
+    "https://apps.legislature.ky.gov/LAW/STATUTES/statute.aspx?id=56339"
+  ],
+  "LA": [
+    "Louisiana",
+    "Use 2026 resident taxable income after state adjustments and exemptions.",
+    "https://revenue.louisiana.gov/tax-education-and-faqs/faqs/income-tax-reform/what-are-the-individual-income-tax-rates-and-brackets/"
+  ],
+  "MA": [
+    "Massachusetts",
+    "Regular 5% income only, plus the surtax. No mixed-rate income.",
+    "https://www.mass.gov/info-details/tax-rates",
+    "https://www.mass.gov/info-details/massachusetts-4-surtax-on-taxable-income"
+  ],
+  "MD": [
+    "Maryland",
+    "State rate schedule for single taxpayers. No county tax or capital gain surcharge.",
+    "https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/legal-publications/facts/withholding-tax-facts-2026.pdf"
+  ],
+  "ME": [
+    "Maine",
+    "Maine taxable income, before credits. Continuous rates can differ from rounded worksheet bases.",
+    "https://www.maine.gov/revenue/sites/maine.gov.revenue/files/2026-05/ind_tax_rate_sched_2026_rev.pdf"
+  ],
+  "MI": [
+    "Michigan",
+    "Use 2026 resident taxable income after state adjustments and exemptions.",
+    "https://www.michigan.gov/treasury/reference/taxpayer-notices/2026/04/15/425-income-tax-rate-for-individuals-and-fiduciaries-in-2026-tax-year"
+  ],
+  "MN": [
+    "Minnesota",
+    "Single resident rates before credits and alternative tax.",
+    "https://www.revenue.state.mn.us/mndor-pp/21641"
+  ],
+  "MO": [
+    "Missouri",
+    "2026 individual chart. Continuous rates before final rounding.",
+    "https://dor.mo.gov/faq/taxation/individual/general.html"
+  ],
+  "MS": [
+    "Mississippi",
+    "Include the initial $10,000 in the input. The zero band is applied here.",
+    "https://www.dor.ms.gov/general-information"
+  ],
+  "MT": [
+    "Montana",
+    "HB 337 ordinary income only. No net long-term capital gains.",
+    "https://revenue.mt.gov/news/recent-news/HB-337"
+  ],
+  "NC": [
+    "North Carolina",
+    "Use 2026 resident taxable income after state adjustments and exemptions.",
+    "https://www.ncdor.gov/taxes-forms/individual-income-tax/tax-rate-schedules"
+  ],
+  "ND": [
+    "North Dakota",
+    "Form ND-1ES. Use North Dakota taxable income including the zero band.",
+    "https://www.tax.nd.gov/sites/www/files/documents/forms/individual/2025-iit/28709-form-nd-1es-2026.pdf"
+  ],
+  "NE": [
+    "Nebraska",
+    "Form 1040N-ES page 6. Estimated tax schedule only.",
+    "https://revenue.nebraska.gov/sites/default/files/doc/tax-forms/2025/f_1040N-ES.pdf"
+  ],
+  "NH": [
+    "New Hampshire",
+    "No general state tax on wage income. Other taxes, including any separate capital gains tax, are outside this estimate.",
+    "https://www.ilga.gov/commission/lru/TaxHandbook2026.pdf"
+  ],
+  "NJ": [
+    "New Jersey",
+    "NJ-1040 Table A. The 5.525% band retains half a basis point.",
+    "https://www.nj.gov/treasury/taxation/pdf/current/1040i.pdf"
+  ],
+  "NM": [
+    "New Mexico",
+    "HB 252 single-filer schedule, ordinary income only.",
+    "https://www.nmlegis.gov/sessions/24%20Regular/firs/HB0252.PDF",
+    "https://www.nmlegis.gov/Legislation/Legislation?Chamber=H&LegNo=252&LegType=B&year=24"
+  ],
+  "NV": [
+    "Nevada",
+    "No general state tax on wage income. Other taxes, including any separate capital gains tax, are outside this estimate.",
+    "https://www.ilga.gov/commission/lru/TaxHandbook2026.pdf"
+  ],
+  "NY": [
+    "New York",
+    "IT-2105-I single rates and worksheets 7–11. Supply NY AGI separately. No NYC, Yonkers or MCTMT.",
+    "https://www.tax.ny.gov/pdf/current_forms/it/it2105i.pdf"
+  ],
+  "OH": [
+    "Ohio",
+    "IT 1040 line 7, taxable nonbusiness income only. The $332 base applies above $26,050.",
+    "https://forms.tax.ohio.gov/forms/ohio_individual/individual/2026/it1040-booklet.pdf"
+  ],
+  "OK": [
+    "Oklahoma",
+    "2026 single schedule before credits, including the initial zero band.",
+    "https://oklahoma.gov/content/dam/ok/en/tax/documents/resources/publications/legislation/2025LegislativeUpdate.pdf"
+  ],
+  "OR": [
+    "Oregon",
+    "OR-ESTIMATE single schedule after Oregon adjustments, excluding local taxes.",
+    "https://www.oregon.gov/dor/forms/FormsPubs/publication-or-estimate_101-026_2026.pdf"
+  ],
+  "PA": [
+    "Pennsylvania",
+    "Total taxable income after applying Pennsylvania income-class rules.",
+    "https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/personal-income-tax"
+  ],
+  "RI": [
+    "Rhode Island",
+    "2026 uniform tax table. Later years are outside this estimate.",
+    "https://tax.ri.gov/sites/g/files/xkgbur541/files/2026-11/ADV_2026_24_Inflation_Adjustments.pdf"
+  ],
+  "SC": [
+    "South Carolina",
+    "Apply the 2026 South Carolina deduction before entry. H.4216 rates.",
+    "https://dor.sc.gov/news/information-about-h-4216"
+  ],
+  "SD": [
+    "South Dakota",
+    "No general state tax on wage income. Other taxes, including any separate capital gains tax, are outside this estimate.",
+    "https://www.ilga.gov/commission/lru/TaxHandbook2026.pdf"
+  ],
+  "TN": [
+    "Tennessee",
+    "No general state tax on wage income. Other taxes, including any separate capital gains tax, are outside this estimate.",
+    "https://www.ilga.gov/commission/lru/TaxHandbook2026.pdf"
+  ],
+  "TX": [
+    "Texas",
+    "No general state tax on wage income. Other taxes, including any separate capital gains tax, are outside this estimate.",
+    "https://www.ilga.gov/commission/lru/TaxHandbook2026.pdf"
+  ],
+  "UT": [
+    "Utah",
+    "Utah taxable income before the taxpayer tax credit.",
+    "https://le.utah.gov/xcode/Title59/Chapter10/C59-10-S104_2026050620260506.pdf"
+  ],
+  "VA": [
+    "Virginia",
+    "Virginia taxable income after exemptions and deductions.",
+    "https://law.lis.virginia.gov/vacode/title58.1/chapter0/section58.1-320/"
+  ],
+  "VT": [
+    "Vermont",
+    "Preliminary 2026 IN-114 Schedule X. Excludes alternative minimum and other tax calculations.",
+    "https://tax.vermont.gov/sites/tax/files/documents/IN-114-Instr-2026.pdf"
+  ],
+  "WA": [
+    "Washington",
+    "No general state tax on wage income. Other taxes, including any separate capital gains tax, are outside this estimate.",
+    "https://www.ilga.gov/commission/lru/TaxHandbook2026.pdf",
+    "https://dor.wa.gov/taxes-rates/income-tax"
+  ],
+  "WI": [
+    "Wisconsin",
+    "Single resident taxable income. No special capital gains calculation.",
+    "https://www.revenue.wi.gov/Pages/FAQS/pcs-taxrates.aspx"
+  ],
+  "WV": [
+    "West Virginia",
+    "2026 adjusted rates, ordinary single-filer schedule.",
+    "https://tax.wv.gov/Individuals/Pages/PersonalIncomeTaxReductionBill.aspx"
+  ],
+  "WY": [
+    "Wyoming",
+    "No general state tax on wage income. Other taxes, including any separate capital gains tax, are outside this estimate.",
+    "https://www.ilga.gov/commission/lru/TaxHandbook2026.pdf"
+  ]
+}
+const get = id => document.getElementById(id)
+const format = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'})
+const money = c => format.format(c / 100)
+const select = get('state')
+for (const [code,[name]] of Object.entries(jurisdictions).sort((a,b)=>a[1][0].localeCompare(b[1][0]))) {
+  select.add(new Option(name+' · '+code,code))
+}
+function amount(id) {
+  const value = get(id).value.trim()
+  if (!/^\d{1,9}(?:\.\d{1,2})?$/.test(value)) throw Error('Enter up to nine digits and two decimal places, without commas.')
+  const [whole,fraction=''] = value.split('.')
+  return Number(whole)*100+Number(fraction.padEnd(2,'0'))
+}
+function calculate() {
+  const state = select.value
+  get('error').hidden = true
+  try {
+    const input = {state, year:2026, status:'single', stateTaxableCents:amount('income')}
+    if (state==='NY'||state==='CT') input.stateAgiCents=amount('other')
+    if (state==='ID') input.idahoZeroBandCents=amount('other')
+    const r = stateTax(input)
+    get('title').textContent = state+' · estimated state tax'
+    get('tax').textContent = money(r.taxCents)
+    get('effective').textContent = r.stateTaxableCents ? (100*r.taxCents/r.stateTaxableCents).toFixed(2)+'% of the state tax base' : 'No taxable income'
+    get('bands').replaceChildren()
+    get('bar').replaceChildren()
+    for (const b of r.bands) {
+      const row = get('bands').insertRow()
+      for (const val of [money(b.lowerCents),b.rateBps/100+'%',money(b.taxableCents),money(b.taxCents)]) row.insertCell().textContent=val
+      const part=document.createElement('span')
+      part.style.width=(100*b.taxableCents/r.stateTaxableCents)+'%'
+      get('bar').append(part)
+    }
+    get('adjust').textContent = 'Adjustment included in total: '+money(r.adjustmentCents)
+    get('sample').textContent = "import { stateTax } from 'us-tax-engine'\n\nconst result = stateTax("+JSON.stringify(input,null,2)+")\nconsole.log(result.taxCents) // "+r.taxCents
+    get('result').hidden=false
+  } catch (e) {
+    get('result').hidden=true
+    get('sample').textContent='Complete the inputs to see the code.'
+    get('error').hidden=false
+    get('error').textContent=e.message
+  }
+}
+function change() {
+  const state=select.value
+  const [,note,...links]=jurisdictions[state]
+  get('other').value=''
+  get('extra').hidden=!['ID','CT','NY'].includes(state)
+  get('extraLabel').textContent=state==='ID'?'2026 indexed zero band (required)':state+' adjusted gross income'
+  get('note').textContent=note
+  get('sources').replaceChildren()
+  links.forEach((url,i)=>{
+    const a=document.createElement('a')
+    a.href=url
+    a.textContent=i?'Details ↗':'Official source ↗'
+    a.target='_blank'
+    a.rel='noopener noreferrer'
+    get('sources').append(a)
+  })
+  calculate()
+}
+function reset(){select.value='OH';get('income').value='68050';change()}
+select.onchange=change
+get('income').oninput=get('other').oninput=calculate
+get('reset').onclick=reset
+reset()
+</script>
+</html>

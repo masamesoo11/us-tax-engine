@@ -28,7 +28,10 @@
     "check:package": "npm run build && node scripts/check-package.mjs",
     "prepublishOnly": "npm test && npm run check:package",
     "demo:states": "node examples/states.mjs",
-    "coverage": "npm run build && node --experimental-test-coverage --test-coverage-include=\"dist/*.js\" --test-coverage-lines=95 --test --test-reporter=spec test/engine.test.mjs test/comparison.test.mjs test/state.test.mjs test/national.test.mjs"
+    "coverage": "npm run build && node --experimental-test-coverage --test-coverage-include=\"dist/*.js\" --test-coverage-lines=95 --test --test-reporter=spec test/engine.test.mjs test/comparison.test.mjs test/state.test.mjs test/national.test.mjs",
+    "docs": "node scripts/build-state-guide.mjs",
+    "check:docs": "node scripts/build-state-guide.mjs --check",
+    "test:browser": "node scripts/test-state-guide.mjs"
   },
   "devDependencies": {
     "typescript": "5.9.3"
