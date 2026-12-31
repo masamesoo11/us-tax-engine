@@ -2,9 +2,26 @@
 
 Calculate a US federal tax estimate and see exactly how much income lands in each bracket. Includes regular employee paychecks, self-employment tax, qualified gains, and a first state module for Illinois.
 
-**Local preview 0.1.0** · TypeScript · ES modules · No runtime dependencies · MIT
+**GitHub preview 0.2.0** · TypeScript · ES modules · No runtime dependencies · MIT
 
-## Try it
+## Try it without installing anything
+
+[Open the Federal Tax Explorer file](examples/federal-explorer.html) and choose **Download raw file** on GitHub. Open the saved HTML in a modern browser. Change the income, filing status or eligible gains to see how the same inputs compare across tax years. All calculations run on your device. The exported JSON contains your inputs and estimates, so use fictional numbers when sharing.
+
+## Compare two tax years
+
+```ts
+import { compareFederal } from 'us-tax-engine'
+
+const result = compareFederal({ status: 'single', ordinaryCents: 7_500_000 })
+console.log(result.years[2026].taxCents) // 767000
+console.log(result.years[2027].taxCents) // 738950
+console.log(result.taxChangeCents)        // -28050
+```
+
+Changes are **2027 minus 2026**, in cents. This holds income constant and uses each year's basic deduction. Optional `preferentialCents` covers eligible qualified dividends and net long-term gains. To compare different incomes or custom deductions, call `federalTax` twice instead.
+
+## Run the package
 
 Use Node.js 22 or 24. From the project directory, run
 
@@ -14,7 +31,7 @@ npm test
 npm run demo
 ```
 
-To use the local package in another app, run `npm pack` here, then install the resulting archive in that app with `npm install /path/to/us-tax-engine-0.1.0.tgz`. No registry release is assumed.
+To use the local package in another app, run `npm pack` here, then install the resulting archive in that app with `npm install /path/to/us-tax-engine-0.2.0.tgz`. No registry release is assumed.
 
 ```ts
 import { federalTax, paycheck } from 'us-tax-engine'
@@ -45,7 +62,7 @@ The first semimonthly check above starts at $3,125 and ends at $2,566.36 after f
 
 ## Choose the right function
 
-All money values are **nonnegative integer cents**. Always pass a numeric `year` of 2026 or 2027. Filing statuses are `single`, `joint`, `separate`, `head` and `surviving` (qualifying surviving spouse). See [working examples](examples/demo.mjs) and [primary sources](SOURCES.md).
+All money values are **nonnegative integer cents**. For single-year functions pass a numeric `year` of 2026 or 2027. Filing statuses are `single`, `joint`, `separate`, `head` and `surviving` (qualifying surviving spouse). See [working examples](examples/demo.mjs) and [primary sources](SOURCES.md).
 
 | Function | Required fields | Result |
 | --- | --- | --- |
@@ -90,5 +107,7 @@ Rates use integer arithmetic internally. The API returns JSON-safe numbers. Mone
 This is an estimation library. It uses continuous rate schedules, so results can differ from IRS tax-table lookups and whole-dollar filing conventions. It omits credits on annual returns, AMT, NIIT, QBI, automatic age and dependent adjustments, loss netting, collectibles, depreciation recapture, foreign income, special SE methods, RRTA, supplemental wages, nonresident adjustments, local taxes and multi-state allocation. Use an independently determined deduction where the basic one does not apply. Review current rules and validate outputs before relying on them for payroll or filing.
 
 ## Development
+
+Run `npm run build:explorer` after editing the federal engine, the example script or its template. Commit the updated HTML with those changes. To report a discrepancy, [open an issue](https://github.com/masamesoo11/us-tax-engine/issues/new) with a fictional scenario, a reference and the expected result.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) and the [change log](CHANGELOG.md). Source code is distributed under the [MIT license](LICENSE).

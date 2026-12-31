@@ -68,3 +68,23 @@ export function illinoisTax(input: { year: 2026; netIncomeCents: number }) {
   if (input.year !== 2026) throw new RangeError('Illinois supports 2026 only')
   return { taxCents: out(bps(cents(input.netIncomeCents,'netIncomeCents'),495n)) }
 }
+
+export type ComparisonInput = Pick<FederalInput, 'status' | 'ordinaryCents' | 'preferentialCents'>
+
+/** Compare identical adjusted income under each year's basic deduction.
+ * All changes are signed 2027 minus 2026, in cents. */
+export function compareFederal(input: ComparisonInput) {
+  if ('year' in input || 'deductionCents' in input) {
+    throw new RangeError('Comparison uses both years and their basic deductions')
+  }
+  const { status, ordinaryCents, preferentialCents = 0 } = input
+  const income = { status, ordinaryCents, preferentialCents }
+  const before = federalTax({ ...income, year: 2026 })
+  const after = federalTax({ ...income, year: 2027 })
+  return {
+    years: { 2026: before, 2027: after },
+    taxChangeCents: after.taxCents - before.taxCents,
+    deductionChangeCents: after.deductionUsedCents - before.deductionUsedCents,
+    taxableChangeCents: after.taxableCents - before.taxableCents
+  }
+}
