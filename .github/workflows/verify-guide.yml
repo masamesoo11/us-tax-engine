@@ -1,0 +1,35 @@
+name: Verify published guide
+on:
+  push:
+    branches: [gh-pages]
+permissions:
+  contents: read
+jobs:
+  published:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Wait for GitHub Pages and compare the public HTML
+        run: |
+          node --input-type=module <<'JS'
+          import { readFileSync } from 'node:fs'
+          import { setTimeout as pause } from 'node:timers/promises'
+          const expected = readFileSync('index.html','utf8')
+          const url = 'https://masamesoo11.github.io/us-tax-engine/'
+          for (let i=0; i<24; i++) {
+            try {
+              const res=await fetch(url+'?revision='+process.env.GITHUB_SHA+'&attempt='+i,
+                {signal:AbortSignal.timeout(7000),redirect:'error'})
+              if (res.ok && (await res.text())===expected) {
+                console.log('Verified HTTP',res.status,'and exact deployed HTML at',url)
+                process.exit(0)
+              }
+              console.log('Pages status',res.status,'waiting for this revision')
+            } catch { console.log('Waiting for Pages') }
+            await pause(8000)
+          }
+          throw Error('Public guide does not match the expected revision')
+          JS
