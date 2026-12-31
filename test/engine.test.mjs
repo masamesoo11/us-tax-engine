@@ -132,3 +132,9 @@ test('deterministic sweep of 8,000 scenarios reconciles cents and preserves mono
     }
   }
 })
+
+test('W-4 step 2 below the first positive band still collects FICA',()=>{
+  const low = paycheck({...p,wagesCents:10000,step2Checked:true})
+  assert.equal(low.federalWithheldCents,0)
+  assert.equal(low.totalWithheldCents,765)
+})

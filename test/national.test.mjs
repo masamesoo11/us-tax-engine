@@ -32,7 +32,17 @@ for (const state of Object.keys(snapshot)) {
   test(state + ' reconciles at zero, $50k, and all occupied boundaries', () => {
     assert.equal(estimate(state,0).taxCents,0)
     assert.equal(estimate(state,5000000).taxCents,snapshot[state])
-    for (const {lowerCents:edge,rateBps:rate} of estimate(state,Number.MAX_SAFE_INTEGER).bands) {
+    const top = estimate(state,Number.MAX_SAFE_INTEGER)
+    if (state === 'AR') {
+      // The $4,700 split only exists when total net income exceeds $94,700.
+      assert.deepEqual(top.bands.map(b=>b.rateBps),[200,370])
+      assert.equal(top.bands[0].taxableCents,470000)
+      assert.equal(top.bands[0].taxCents,9400)
+      assert.equal(estimate('AR',9470000).bands.length,5)
+      assert.equal(estimate('AR',9470001).bands.length,2)
+      return
+    }
+    for (const {lowerCents:edge,rateBps:rate} of top.bands) {
       if (!edge) continue
       assert.equal(estimate(state,edge-1).bands.length,estimate(state,edge).bands.length)
       const next = estimate(state,edge+1).bands.at(-1)
