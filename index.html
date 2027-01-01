@@ -4,7 +4,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>State tax lab · US Tax Engine</title>
+<title>2026 State Tax Calculator for Single Filers | US Tax Engine</title>
+<meta name="description" content="Explore 2026 state income tax brackets for all 50 states and DC. Enter state taxable income to see a breakdown by bracket, official sources and TypeScript examples.">
+<link rel="canonical" href="https://masamesoo11.github.io/us-tax-engine/">
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:1100px;padding:0 4% 48px;color:#152f3a;background:#f7f8f4;font:16px/1.5 system-ui,sans-serif}
 nav,header,.split,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}nav{padding:23px 0;border-bottom:1px solid #ccd8d5}nav strong{letter-spacing:-.04em;font-size:19px}a{color:#006453;text-underline-offset:4px}nav a{margin-left:14px}
@@ -21,7 +23,7 @@ table{width:100%;text-align:right;border-collapse:collapse;font-size:14px;font-v
 article{margin:20px 0}pre{background:#132c39;color:#ecfaf5;padding:18px;border-radius:10px;overflow:auto;max-width:100%;font-size:14px}#error{color:#902704}footer{margin:26px 0}#sample{overflow-wrap:anywhere;white-space:pre-wrap}
 @media(max-width:740px){main{grid-template-columns:1fr}nav a{margin:0 10px 0 0}table{font-size:12px;table-layout:fixed}.hero{padding:16px}section,aside,article{min-width:0}}
 </style>
-<nav><strong>US Tax Engine</strong><div><a href="#code">TypeScript</a><a href="https://github.com/masamesoo11/us-tax-engine">GitHub ↗</a></div></nav>
+<nav><strong>US Tax Engine</strong><div><a href="guide.html">Guide</a><a href="#code">TypeScript</a><a href="https://github.com/masamesoo11/us-tax-engine">GitHub ↗</a></div></nav>
 <header><div><h1>State tax lab</h1><p>Explore how a state taxes each slice of ordinary income. For single, full-year residents in 2026. Estimates exclude credits, local taxes and special income.</p></div><button id="reset">Ohio example</button></header>
 <main>
 <aside>
@@ -46,7 +48,7 @@ article{margin:20px 0}pre{background:#132c39;color:#ecfaf5;padding:18px;border-r
 <p>Use the locally installed package. The example updates as you change the inputs.</p>
 <pre id="sample"></pre><p>Use <code>taxCents</code> for the total. It includes <code>adjustmentCents</code> for relief, base amounts or recapture. Band totals alone can differ.</p></article>
 <article><h2>Before using a result</h2><p>Continuous rates may differ from required table lookups and official rounding. Verify your tax base and consult the linked state instructions. This guide runs locally and does not transmit or save input. Use fictional amounts for examples.</p>
-<p><a href="https://github.com/masamesoo11/us-tax-engine/blob/000b1e16add0d148a9cfff057b5eb65420bbcf15/README.md">Installation &amp; federal examples</a> · <a href="https://github.com/masamesoo11/us-tax-engine/blob/000b1e16add0d148a9cfff057b5eb65420bbcf15/SOURCES.md">All rate sources</a></p></article>
+<p><a href="https://github.com/masamesoo11/us-tax-engine/blob/093a511f2bbf832bc9df48933700abd151d2a54d/README.md">Installation &amp; federal examples</a> · <a href="https://github.com/masamesoo11/us-tax-engine/blob/093a511f2bbf832bc9df48933700abd151d2a54d/SOURCES.md">All rate sources</a></p></article>
 <footer>US Tax Engine · MIT · Tax year 2026<a href="https://github.com/masamesoo11/us-tax-engine/issues/new/choose">Report a discrepancy ↗</a></footer>
 <script>
 'use strict'
