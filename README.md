@@ -2,15 +2,25 @@
 
 Calculate a US federal tax estimate and see exactly how much income lands in each bracket. Includes regular employee paychecks, self-employment tax, qualified gains, and individual income tax schedules for 2026 single filers across all 50 states and DC.
 
-**GitHub preview 0.4.0** · TypeScript · ES modules · No runtime dependencies · MIT
+[![npm version](https://img.shields.io/npm/v/us-tax-engine)](https://www.npmjs.com/package/us-tax-engine) · TypeScript · ES modules · No runtime dependencies · MIT
 
 [![Checks](https://github.com/masamesoo11/us-tax-engine/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/masamesoo11/us-tax-engine/actions/workflows/checks.yml)
 [![CI minimum line coverage 95%](https://img.shields.io/badge/line_coverage_gate-95%25-006b59)](https://github.com/masamesoo11/us-tax-engine/actions/workflows/checks.yml)
 [![MIT license](https://img.shields.io/badge/license-MIT-244354)](LICENSE)
 
+## Quick start
+
+```sh
+npm install us-tax-engine@0.4.0
+```
+
+[Developer guide](https://masamesoo11.github.io/us-tax-engine/guide.html) · [Node.js](https://github.com/masamesoo11/us-tax-engine/blob/main/examples/quickstart.mjs) · [React](https://github.com/masamesoo11/us-tax-engine/blob/main/examples/VirginiaEstimate.tsx) · [Next.js](https://github.com/masamesoo11/us-tax-engine/blob/main/examples/next-page.tsx)
+
+Use integer cents. For a state estimate, start with state taxable income after adjustments and deductions. For a federal comparison, supply ordinary income before the basic deduction.
+
 ## Try it without installing anything
 
-**[State tax lab](https://github.com/masamesoo11/us-tax-engine/blob/main/docs/index.html)** · Choose **Download raw file** and open it in your browser. Start with the Ohio example, switch jurisdictions, inspect the bands and reuse the generated TypeScript. No network connection is required for calculations. The source links open official government publications.
+**[Open the state tax lab](https://masamesoo11.github.io/us-tax-engine/)** · Start with the Ohio example, switch jurisdictions, inspect the bands and reuse the generated TypeScript. No network connection is required for calculations. The source links open official government publications.
 
 **Scope** · 2026 ordinary income for a single full-year resident, before credits and local taxes. Nine jurisdictions have zero general wage income tax. Idaho requires an external indexed threshold. Vermont uses a preliminary schedule. [Review the jurisdiction notes and official references](SOURCES.md#state-schedules-for-2026).
 
@@ -69,7 +79,7 @@ console.log(ny.taxCents) // 590000
 
 These estimates precede credits, local taxes and final return rounding. A gross salary or a federal tax base cannot be used as a universal state input. This module does not calculate residency adjustments, multiple income classes, special rates, filing eligibility or taxes owed after withholding. Unsupported codes and years throw an error. See [state authorities](https://github.com/masamesoo11/us-tax-engine/blob/main/SOURCES.md#state-schedules-for-2026).
 
-## Run the package
+## Build and test a local checkout
 
 Use Node.js 22 or 24. From the project directory, run
 
@@ -81,7 +91,7 @@ npm run demo:states
 npm run check:package
 ```
 
-To use the local package in another app, run `npm pack` here, then install the resulting archive in that app with `npm install /path/to/us-tax-engine-0.4.0.tgz`. No registry release is assumed.
+To use the local package in another app, run `npm pack` here, then install the resulting archive in that app with `npm install /path/to/us-tax-engine-0.4.0.tgz`.
 
 ```ts
 import { federalTax, paycheck } from 'us-tax-engine'
@@ -161,7 +171,7 @@ This is an estimation library. It uses continuous rate schedules, so results can
 
 [Review procedures and release evidence](MAINTENANCE.md) · [Report a calculation issue or a changed source](https://github.com/masamesoo11/us-tax-engine/issues/new/choose)
 
-The Node 24 push job in [Checks](https://github.com/masamesoo11/us-tax-engine/actions/workflows/checks.yml) provides a tested tarball in an artifact named **us-tax-engine-preview**. Download the artifact for your revision, extract it and install the local .tgz. No npm registry release is required.
+The Node 24 push job in [Checks](https://github.com/masamesoo11/us-tax-engine/actions/workflows/checks.yml) provides a tested tarball in an artifact named **us-tax-engine-preview**. Download the artifact for your revision, extract it and install the local .tgz.
 
 ## Development
 

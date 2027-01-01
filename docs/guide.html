@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'">
+<title>US Tax Engine in Node.js, React and Next.js | TypeScript guide</title>
+<meta name="description" content="Install us-tax-engine, calculate a Virginia estimate in Node.js, build a React input and compare federal tax years in a Next.js Server Component.">
+<link rel="canonical" href="https://masamesoo11.github.io/us-tax-engine/guide.html">
+<style>
+*{box-sizing:border-box}body{max-width:850px;padding:0 5% 4rem;margin:auto;background:#f7f8f4;color:#152f3a;font:1rem/1.6 system-ui,sans-serif}nav,footer{display:flex;flex-wrap:wrap;gap:1rem;align-items:center;padding:1.3rem 0}nav strong{margin-right:auto}a{color:#006453;text-underline-offset:.22em;overflow-wrap:anywhere}header,section,footer{border-top:1px solid #ccd8d5}header,section{padding:1.8rem 0}h1,h2{line-height:1.12;letter-spacing:-.04em;margin:.6rem 0}h1{font-size:clamp(2rem,6vw,3.3rem)}h2{font-size:1.65rem}small{font-weight:700;letter-spacing:.1em;color:#006453}pre{overflow:auto;background:#102f37;color:#e0faf0;border-radius:12px;padding:1.2rem;font: .92rem/1.6 monospace}p{max-width:70ch}aside{padding:.9rem 1rem;background:#e4efe9;border-left:4px solid #006453}aside a{margin-right:1em;display:inline-block}
+</style>
+<nav><strong>US Tax Engine</strong><a href="./">State tax lab</a><a href="https://www.npmjs.com/package/us-tax-engine">npm ↗</a><a href="https://github.com/masamesoo11/us-tax-engine">GitHub ↗</a></nav>
+<header><small>DEVELOPER GUIDE / 0.4.0</small>
+<h1>From dollars to tax brackets</h1>
+<p>Start with a fixed input, make it editable in React or render a comparison on the server. Each example uses the same ES module and runs without an API key.</p>
+<pre tabindex="0"><code>npm install us-tax-engine@0.4.0</code></pre>
+<aside><a href="#node">01 Node.js</a><a href="#react">02 React</a><a href="#next">03 Next.js</a><a href="#limits">Input rules</a></aside>
+</header>
+<main>
+<section id="node">
+<h2>01 · Inspect a Virginia estimate</h2>
+<p>Save as <code>quickstart.mjs</code> and run <code>node quickstart.mjs</code> with Node.js 22 or 24. The input is $50,000 of state taxable income after adjustments, deductions and exemptions.</p>
+<pre tabindex="0"><code>import { stateTax } from 'us-tax-engine'
+
+const estimate = stateTax({
+  state: 'VA',
+  year: 2026,
+  stateTaxableCents: 5_000_000
+})
+
+console.log(estimate.taxCents) // 261750
+console.table(estimate.bands)</code></pre>
+<p><strong>Check your result</strong> · 261750 cents means $2,617.50 before credits. The table shows how each bracket contributes.</p>
+<a href="https://github.com/masamesoo11/us-tax-engine/blob/main/examples/quickstart.mjs">View examples/quickstart.mjs on GitHub ↗</a>
+</section>
+<section id="react">
+<h2>02 · Update the estimate as you type</h2>
+<p>Save as <code>VirginiaEstimate.tsx</code> in a React TypeScript project. Import the default export and render <code>&lt;VirginiaEstimate /&gt;</code>. This example accepts whole dollars up to seven digits and converts them to cents.</p>
+<pre tabindex="0"><code>'use client'
+
+import { useState } from 'react'
+import { stateTax } from 'us-tax-engine'
+
+export default function VirginiaEstimate() {
+  const [raw, setRaw] = useState('50000')
+  const dollars = Number(raw)
+  const valid = /^[0-9]{1,7}$/.test(raw)
+  const tax = valid ? stateTax({
+    state: 'VA', year: 2026,
+    stateTaxableCents: dollars * 100
+  }).taxCents : null
+
+  return &lt;section&gt;
+    &lt;label&gt;2026 Virginia taxable income (whole USD)
+      &lt;input value={raw} inputMode="numeric"
+        onChange={e =&gt; setRaw(e.target.value)} /&gt;
+    &lt;/label&gt;
+    &lt;p aria-live="polite"&gt;{tax === null
+      ? 'Enter 1 to 7 digits.'
+      : 'Estimated tax: $' + (tax / 100).toFixed(2)}
+    &lt;/p&gt;
+  &lt;/section&gt;
+}</code></pre>
+<p><strong>Check your result</strong> · The initial value shows $2617.50. Change the input to 17000 for $720.00 or clear it to see the validation message.</p>
+<a href="https://github.com/masamesoo11/us-tax-engine/blob/main/examples/VirginiaEstimate.tsx">View examples/VirginiaEstimate.tsx on GitHub ↗</a>
+</section>
+<section id="next">
+<h2>03 · Compare years on the server</h2>
+<p>In a Next.js App Router project, use a new route at <code>app/tax-demo/page.tsx</code>. Visit <code>/tax-demo</code>. The single filer has $75,000 in ordinary income before each year’s basic deduction.</p>
+<pre tabindex="0"><code>import { compareFederal } from 'us-tax-engine'
+
+export default function Page() {
+  const result = compareFederal({
+    status: 'single',
+    ordinaryCents: 7_500_000
+  })
+  return &lt;main&gt;
+    &lt;h1&gt;Federal estimate for a single filer&lt;/h1&gt;
+    &lt;p&gt;Ordinary income held at $75,000&lt;/p&gt;
+    {([2026, 2027] as const).map(year =&gt; (
+      &lt;p key={year}&gt;
+        {year}: ${(result.years[year].taxCents / 100).toFixed(2)}
+      &lt;/p&gt;
+    ))}
+  &lt;/main&gt;
+}</code></pre>
+<p><strong>Check your result</strong> · The page shows $7670.00 for 2026 and $7389.50 for 2027. The change is −$280.50 with income held constant.</p>
+<a href="https://github.com/masamesoo11/us-tax-engine/blob/main/examples/next-page.tsx">View examples/next-page.tsx on GitHub ↗</a>
+</section>
+<section id="limits"><h2>Input rules and limits</h2>
+<p>Use integer cents for money. State schedules cover 2026 ordinary income for single, full-year residents. A paycheck amount cannot substitute for the state taxable base. Estimates exclude credits and local taxes.</p>
+<p>Connecticut and New York require state adjusted gross income. Idaho requires a separately sourced indexed threshold. Vermont’s schedule is preliminary. Review <a href="https://github.com/masamesoo11/us-tax-engine/blob/main/SOURCES.md#state-schedules-for-2026">jurisdiction notes and sources</a> before adapting a sample.</p>
+<p>For discrepancies, <a href="https://github.com/masamesoo11/us-tax-engine/issues/new/choose">report a fictional test case</a> with the expected amount and a primary source. Keep personal tax records private.</p></section>
+</main>
+<footer><a href="./">Try the calculator</a><a href="https://github.com/masamesoo11/us-tax-engine#readme">API reference</a><a href="https://github.com/masamesoo11/us-tax-engine/blob/main/LICENSE">MIT license</a></footer>
+</html>
